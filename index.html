@@ -22,6 +22,484 @@
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
     font-size: 16px; -webkit-text-size-adjust: 100%; }
   header { background: var(--green); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 5; }
+  header { display: flex; align-items: center; gap: 12px; }
+  header .logo { background: #fff; border-radius: 8px; padding: 4px 6px; flex: none; }
+  header .logo img { height: 34px; display: block; }
+  header h1 { margin: 0; font-size: 18px; }
+  header .who { font-size: 13px; opacity: .9; margin-top: 2px; }
+  main { padding: 12px 12px 120px; max-width: 560px; margin: 0 auto; }
+  .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .card h2 { font-size: 14px; color: var(--sub); margin: 0 0 10px; font-weight: 600; }
+  label.f { display: block; font-weight: 600; font-size: 15px; margin: 12px 0 6px; }
+  label.f:first-of-type { margin-top: 0; }
+  .req { color: var(--danger); font-size: 12px; margin-left: 4px; }
+  input[type=date], input[type=time], input[type=number], input[type=text], select, textarea {
+    width: 100%; font-size: 16px; padding: 11px 12px; border: 1px solid var(--line);
+    border-radius: 8px; background: #fff; color: var(--text); font-family: inherit; }
+  textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; min-width: 0; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { flex: 1; min-width: 60px; padding: 11px 4px; font-size: 15px; border: 1px solid var(--line);
+    background: #fff; border-radius: 8px; color: var(--text); font-family: inherit; }
+  .seg button.on { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+  .hint { font-size: 13px; color: var(--sub); margin-top: 6px; }
+  .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .ph { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: #ddd; }
+  .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph button { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%;
+    border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 16px; line-height: 28px; padding: 0; }
+  .addph { aspect-ratio: 1; border: 2px dashed var(--line); border-radius: 8px; display: flex;
+    flex-direction: column; align-items: center; justify-content: center; color: var(--sub); font-size: 13px; cursor: pointer; }
+  .addph span { font-size: 28px; line-height: 1; }
+  .hiyari { background: var(--warn-bg); border-radius: 8px; padding: 10px; margin-top: 8px; }
+  .footer { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line);
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); z-index: 5; }
+  .footer .inner { max-width: 560px; margin: 0 auto; }
+  .btn { width: 100%; padding: 15px; font-size: 17px; font-weight: 700; border: 0; border-radius: 10px;
+    background: var(--green); color: #fff; font-family: inherit; }
+  .btn:active { background: var(--green-dark); }
+  .btn:disabled { background: #a7dcb9; }
+  .btn.sub { background: #fff; color: var(--text); border: 1px solid var(--line); font-weight: 600; margin-top: 10px; }
+  .err { color: var(--danger); font-size: 14px; margin-bottom: 8px; display: none; }
+  .invalid { border-color: var(--danger) !important; }
+  .draft { font-size: 12px; color: var(--sub); text-align: center; margin-top: 6px; min-height: 16px; }
+  .demo { background: #fff4e5; color: #8a5300; font-size: 13px; padding: 8px 12px; text-align: center; }
+  .screen { display: none; padding: 40px 20px; text-align: center; max-width: 560px; margin: 0 auto; }
+  .screen.show { display: block; }
+  .spinner { width: 44px; height: 44px; border: 4px solid #d6f3e1; border-top-color: var(--green);
+    border-radius: 50%; animation: spin 1s linear infinite; margin: 30px auto 16px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .check { width: 72px; height: 72px; border-radius: 50%; background: var(--green); color: #fff;
+    font-size: 40px; line-height: 72px; margin: 20px auto 16px; }
+  .summary { text-align: left; background: #fff; border-radius: 12px; padding: 14px; margin: 16px 0;
+    font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+
+<div id="demoBar" class="demo" style="display:none">デモモード：LINE外で表示中のため送信はされません</div>
+
+<!-- 読み込み中 -->
+<div id="loading" class="screen show">
+  <div class="spinner"></div>
+  <div>読み込み中…</div>
+</div>
+
+<!-- 入力フォーム -->
+<div id="formScreen" style="display:none">
+  <header>
+    <div class="logo"><img src="data:image/png;base64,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" alt="エコケン"></div>
+    <div>
+      <h1>作業日報</h1>
+      <div class="who" id="who"></div>
+    </div>
+  </header>
+  <main>
+    <form id="form" novalidate>
+      <div class="card">
+        <h2>基本情報</h2>
+        <label class="f" for="date">作業日<span class="req">必須</span></label>
+        <input type="date" id="date" name="date" required>
+
+        <label class="f" for="site">現場名<span class="req">必須</span></label>
+        <select id="site" name="site" required>
+          <option value="">選択してください</option>
+        </select>
+        <input type="text" id="siteOther" name="siteOther" placeholder="現場名を入力" style="display:none;margin-top:8px">
+
+        <label class="f">天気</label>
+        <div class="seg" id="weather" data-name="weather">
+          <button type="button" data-v="晴れ">☀️ 晴れ</button>
+          <button type="button" data-v="曇り">☁️ 曇り</button>
+          <button type="button" data-v="雨">☔ 雨</button>
+          <button type="button" data-v="雪">⛄ 雪</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>作業時間・人数</h2>
+        <div class="row">
+          <div>
+            <label class="f" for="start">開始</label>
+            <input type="time" id="start" name="start" value="08:00">
+          </div>
+          <div>
+            <label class="f" for="end">終了</label>
+            <input type="time" id="end" name="end" value="17:00">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label class="f" for="breakMin">休憩（分）</label>
+            <input type="number" id="breakMin" name="breakMin" inputmode="numeric" min="0" step="10" value="60">
+          </div>
+          <div>
+            <label class="f" for="workers">作業人数</label>
+            <input type="number" id="workers" name="workers" inputmode="numeric" min="1" value="1">
+          </div>
+        </div>
+        <div class="hint" id="hoursHint"></div>
+      </div>
+
+      <div class="card">
+        <h2>作業内容</h2>
+        <label class="f" for="work">本日の作業内容<span class="req">必須</span></label>
+        <textarea id="work" name="work" required placeholder="例）2階床下地組み、配管スリーブ設置"></textarea>
+      </div>
+
+      <div class="card">
+        <h2>現場写真（最大5枚）</h2>
+        <div class="photos" id="photos">
+          <label class="addph" id="addPh"><span>＋</span>写真を追加
+            <input type="file" id="photoInput" accept="image/*" multiple hidden>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>安全・特記事項</h2>
+        <label class="f">ヒヤリハット</label>
+        <div class="seg" id="hiyariSeg" data-name="hiyari">
+          <button type="button" data-v="なし" class="on">なし</button>
+          <button type="button" data-v="あり">あり</button>
+        </div>
+        <div class="hiyari" id="hiyariBox" style="display:none">
+          <textarea id="hiyariDetail" name="hiyariDetail" placeholder="いつ・どこで・何が起きそうになったか"></textarea>
+        </div>
+
+        <label class="f" for="notes">特記事項・明日の予定</label>
+        <textarea id="notes" name="notes" placeholder="例）資材不足（ビス）、明日は3階へ移動"></textarea>
+      </div>
+    </form>
+  </main>
+  <div class="footer">
+    <div class="inner">
+      <div class="err" id="err"></div>
+      <button class="btn" id="submitBtn" type="button">日報を提出する</button>
+      <div class="draft" id="draftMsg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 送信中 -->
+<div id="sending" class="screen">
+  <div class="spinner"></div>
+  <div>送信中…<br><span class="hint">写真があると少し時間がかかります</span></div>
+</div>
+
+<!-- 完了 -->
+<div id="done" class="screen">
+  <div class="check">✓</div>
+  <h2 style="margin:0">提出しました</h2>
+  <div class="summary" id="summary"></div>
+  <button class="btn" id="closeBtn" type="button">閉じる</button>
+  <button class="btn sub" id="againBtn" type="button">続けてもう1件入力</button>
+</div>
+
+<!-- エラー -->
+<div id="fatal" class="screen">
+  <h2>開けませんでした</h2>
+  <p id="fatalMsg" class="hint"></p>
+  <button class="btn" type="button" onclick="location.reload()">再読み込み</button>
+</div>
+
+<script>
+/* ===== 設定：セットアップ後にここを書き換えてください ===== */
+const CONFIG = {
+  LIFF_ID: '2013181940-SQjlPl46',  // LINE Developers の LIFF ID（例: 2001234567-AbCdEfGh）
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbyZ-0H1frXtXflJj0mSS2yNnAs06KFM6H0clivTpWRW_eF__56917-ZePDUs1TLYtSZ/exec',  // Apps Script のウェブアプリURL（https://script.google.com/macros/s/.../exec）
+};
+/* ============================================================ */
+
+const MAX_PHOTOS = 5;
+const PHOTO_MAX_PX = 1600;
+const PHOTO_QUALITY = 0.8;
+const DRAFT_KEY = 'nippo_draft_v1';
+const DEMO = !CONFIG.LIFF_ID || !CONFIG.GAS_URL;
+
+const $ = (id) => document.getElementById(id);
+let profile = { displayName: 'デモ ユーザー', userId: 'demo' };
+let photos = []; // { dataUrl }
+
+function show(id) {
+  ['loading', 'sending', 'done', 'fatal'].forEach(s => $(s).classList.toggle('show', s === id));
+  $('formScreen').style.display = id === 'form' ? 'block' : 'none';
+  window.scrollTo(0, 0);
+}
+
+function today() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+}
+
+/* ---------- 初期化 ---------- */
+async function init() {
+  try {
+    if (DEMO) {
+      $('demoBar').style.display = 'block';
+    } else {
+      await liff.init({ liffId: CONFIG.LIFF_ID });
+      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+      profile = await liff.getProfile();
+    }
+    $('who').textContent = profile.displayName + ' さん';
+    $('date').value = today();
+    await loadSites();
+    restoreDraft();
+    updateHours();
+    show('form');
+  } catch (e) {
+    $('fatalMsg').textContent = String(e && e.message || e);
+    show('fatal');
+  }
+}
+
+async function loadSites() {
+  let sites = ['○○邸 新築工事', '△△ビル 改修工事', '□□倉庫 解体工事'];
+  if (!DEMO) {
+    try {
+      const res = await fetch(CONFIG.GAS_URL + '?action=sites');
+      const json = await res.json();
+      if (json.ok && Array.isArray(json.sites)) sites = json.sites;
+    } catch (e) { console.warn('現場一覧の取得に失敗', e); sites = []; }
+  }
+  const sel = $('site');
+  sites.forEach(s => sel.add(new Option(s, s)));
+  sel.add(new Option('その他（手入力）', '__other__'));
+}
+
+/* ---------- 入力UI ---------- */
+document.querySelectorAll('.seg').forEach(seg => {
+  seg.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const wasOn = b.classList.contains('on');
+    seg.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+    // 天気はもう一度押すと解除できる
+    if (!(wasOn && seg.id === 'weather')) b.classList.add('on');
+    if (seg.id === 'hiyariSeg') $('hiyariBox').style.display = segValue('hiyariSeg') === 'あり' ? 'block' : 'none';
+    saveDraft();
+  });
+});
+function segValue(id) { const b = $(id).querySelector('button.on'); return b ? b.dataset.v : ''; }
+function setSeg(id, v) {
+  $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+}
+
+$('site').addEventListener('change', () => {
+  $('siteOther').style.display = $('site').value === '__other__' ? 'block' : 'none';
+});
+
+function calcHours() {
+  const s = $('start').value, e = $('end').value;
+  if (!s || !e) return null;
+  const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  let diff = toMin(e) - toMin(s);
+  if (diff < 0) diff += 24 * 60; // 夜勤で日付またぎ
+  diff -= Number($('breakMin').value || 0);
+  return Math.max(0, Math.round(diff / 6) / 10); // 0.1時間単位
+}
+function updateHours() {
+  const h = calcHours();
+  $('hoursHint').textContent = h === null ? '' : `実働 ${h} 時間 × ${$('workers').value || 1} 人`;
+}
+['start', 'end', 'breakMin', 'workers'].forEach(id => $(id).addEventListener('input', updateHours));
+
+/* ---------- 写真 ---------- */
+$('photoInput').addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  for (const f of files) {
+    if (photos.length >= MAX_PHOTOS) { alert(`写真は${MAX_PHOTOS}枚までです`); break; }
+    try { photos.push({ dataUrl: await resizeImage(f) }); }
+    catch (err) { alert('この写真は読み込めませんでした：' + f.name); }
+  }
+  renderPhotos();
+});
+
+function resizeImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, PHOTO_MAX_PX / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', PHOTO_QUALITY));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('load')); };
+    img.src = url;
+  });
+}
+
+function renderPhotos() {
+  const box = $('photos');
+  box.querySelectorAll('.ph').forEach(n => n.remove());
+  photos.forEach((p, i) => {
+    const d = document.createElement('div');
+    d.className = 'ph';
+    d.innerHTML = `<img alt="写真${i + 1}"><button type="button" aria-label="削除">×</button>`;
+    d.querySelector('img').src = p.dataUrl;
+    d.querySelector('button').onclick = () => { photos.splice(i, 1); renderPhotos(); };
+    box.insertBefore(d, $('addPh'));
+  });
+  $('addPh').style.display = photos.length >= MAX_PHOTOS ? 'none' : 'flex';
+}
+
+/* ---------- 下書き自動保存（写真以外） ---------- */
+const DRAFT_FIELDS = ['date', 'site', 'siteOther', 'start', 'end', 'breakMin', 'workers', 'work', 'hiyariDetail', 'notes'];
+let draftTimer;
+function saveDraft() {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    const d = { weather: segValue('weather'), hiyari: segValue('hiyariSeg') };
+    DRAFT_FIELDS.forEach(k => d[k] = $(k).value);
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); $('draftMsg').textContent = '下書きを自動保存しました'; } catch (e) {}
+  }, 600);
+}
+function restoreDraft() {
+  let d; try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) {}
+  if (!d) return;
+  DRAFT_FIELDS.forEach(k => { if (d[k] !== undefined && d[k] !== '') $(k).value = d[k]; });
+  $('site').dispatchEvent(new Event('change'));
+  if (d.weather) setSeg('weather', d.weather);
+  if (d.hiyari) { setSeg('hiyariSeg', d.hiyari); $('hiyariBox').style.display = d.hiyari === 'あり' ? 'block' : 'none'; }
+  $('draftMsg').textContent = '前回の下書きを復元しました';
+}
+function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+$('form').addEventListener('input', saveDraft);
+
+/* ---------- 送信 ---------- */
+function collect() {
+  const site = $('site').value === '__other__' ? $('siteOther').value.trim() : $('site').value;
+  return {
+    date: $('date').value,
+    site,
+    weather: segValue('weather'),
+    start: $('start').value,
+    end: $('end').value,
+    breakMin: Number($('breakMin').value || 0),
+    hours: calcHours(),
+    workers: Number($('workers').value || 0),
+    work: $('work').value.trim(),
+    hiyari: segValue('hiyariSeg') || 'なし',
+    hiyariDetail: $('hiyariDetail').value.trim(),
+    notes: $('notes').value.trim(),
+  };
+}
+
+function validate(r) {
+  document.querySelectorAll('.invalid').forEach(n => n.classList.remove('invalid'));
+  const errs = [];
+  if (!r.date) { errs.push('作業日'); $('date').classList.add('invalid'); }
+  if (!r.site) { errs.push('現場名'); ($('site').value === '__other__' ? $('siteOther') : $('site')).classList.add('invalid'); }
+  if (!r.work) { errs.push('作業内容'); $('work').classList.add('invalid'); }
+  if (r.hiyari === 'あり' && !r.hiyariDetail) { errs.push('ヒヤリハットの内容'); $('hiyariDetail').classList.add('invalid'); }
+  return errs;
+}
+
+function summaryText(r) {
+  return [
+    `【作業日報】${r.date}`,
+    `現場：${r.site}`,
+    r.weather ? `天気：${r.weather}` : null,
+    `時間：${r.start}〜${r.end}（実働${r.hours ?? '-'}h）× ${r.workers}人`,
+    `作業：${r.work}`,
+    r.hiyari === 'あり' ? `⚠ ヒヤリハット：${r.hiyariDetail}` : null,
+    r.notes ? `特記：${r.notes}` : null,
+    photos.length ? `写真：${photos.length}枚` : null,
+  ].filter(Boolean).join('\n');
+}
+
+$('submitBtn').addEventListener('click', async () => {
+  const r = collect();
+  const errs = validate(r);
+  if (errs.length) {
+    $('err').textContent = errs.join('・') + ' を入力してください';
+    $('err').style.display = 'block';
+    document.querySelector('.invalid')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  $('err').style.display = 'none';
+  show('sending');
+
+  try {
+    if (DEMO) {
+      await new Promise(res => setTimeout(res, 800));
+    } else {
+      const body = { idToken: liff.getIDToken(), report: r, photos: photos.map(p => p.dataUrl) };
+      // text/plain にすると CORS のプリフライトが発生せず GAS に送れる
+      const res = await fetch(CONFIG.GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || '送信に失敗しました');
+      // トークに控えを残す（トーク画面から開いた場合のみ可能）
+      const ctx = liff.isInClient() ? liff.getContext() : null;
+      if (ctx && ['utou', 'group', 'room'].includes(ctx.type)) {
+        try { await liff.sendMessages([{ type: 'text', text: summaryText(r) }]); } catch (e) { console.warn(e); }
+      }
+    }
+    $('summary').textContent = summaryText(r);
+    clearDraft();
+    show('done');
+  } catch (e) {
+    show('form');
+    $('err').textContent = '送信できませんでした：' + (e.message || e) + '（入力内容は残っています。電波の良い場所で再送してください）';
+    $('err').style.display = 'block';
+  }
+});
+
+$('closeBtn').addEventListener('click', () => {
+  if (!DEMO && liff.isInClient()) liff.closeWindow(); else location.reload();
+});
+$('againBtn').addEventListener('click', () => {
+  const keep = { date: $('date').value, site: $('site').value, siteOther: $('siteOther').value };
+  $('form').reset();
+  Object.keys(keep).forEach(k => $(k).value = keep[k]);
+  setSeg('weather', ''); setSeg('hiyariSeg', 'なし'); $('hiyariBox').style.display = 'none';
+  photos = []; renderPhotos(); updateHours();
+  $('draftMsg').textContent = '';
+  $('err').style.display = 'none';
+  document.querySelectorAll('.invalid').forEach(n => n.classList.remove('invalid'));
+  show('form');
+});
+
+init();
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>作業日報</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root {
+    --green: #06c755;
+    --green-dark: #05a647;
+    --bg: #f4f5f7;
+    --card: #fff;
+    --text: #1f2329;
+    --sub: #6b7280;
+    --line: #e3e5e8;
+    --danger: #d93025;
+    --warn-bg: #fff4e5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-size: 16px; -webkit-text-size-adjust: 100%; }
+  header { background: var(--green); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 5; }
   header h1 { margin: 0; font-size: 18px; }
   header .who { font-size: 13px; opacity: .9; margin-top: 2px; }
   main { padding: 12px 12px 120px; max-width: 560px; margin: 0 auto; }
